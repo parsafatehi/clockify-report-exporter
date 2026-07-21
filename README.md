@@ -33,7 +33,7 @@ A lightweight browser-based tool that lets you export your Clockify time trackin
 
 ### Step 2: Paste & Export
 
-1. Open the `index.html` file in your browser
+1. Open the `Clockify_Exporter.html` file in your browser
 2. Paste the JSON into the textarea
 3. Click **"Apply & Preview"**
 4. Select/deselect columns as needed
@@ -44,7 +44,7 @@ A lightweight browser-based tool that lets you export your Clockify time trackin
 
 ## Installation
 
-Just download the `index.html` file and open it in your browser. No installation, no dependencies, no API keys.
+Just download the `Clockify_Exporter.html` file and open it in your browser. No installation, no dependencies, no API keys.
 
 ```bash
 git clone https://github.com/parsafatehi/clockify-report-exporter.git
