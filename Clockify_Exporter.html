@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Report to CSV/Excel Converter</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f1f5f9;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+            padding: 28px;
+        }
+        h1 {
+            font-size: 22px;
+            color: #0f172a;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .subtitle {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 900px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 18px;
+            border: 1px solid #e2e8f0;
+        }
+        .panel-title {
+            font-weight: 600;
+            color: #0f172a;
+            font-size: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 320px;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            direction: ltr;
+            resize: vertical;
+            background: white;
+            transition: border-color 0.2s;
+        }
+        textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 12px 0 10px;
+        }
+        .btn {
+            padding: 8px 18px;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+        .btn:active {
+            transform: scale(0.97);
+        }
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #2563eb;
+            box-shadow: 0 2px 10px rgba(59,130,246,0.3);
+        }
+        .btn-success {
+            background: #22c55e;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #16a34a;
+            box-shadow: 0 2px 10px rgba(34,197,94,0.3);
+        }
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+        .btn-outline {
+            background: transparent;
+            color: #475569;
+            border: 2px solid #e2e8f0;
+        }
+        .btn-outline:hover {
+            background: #f1f5f9;
+        }
+        .btn-sm {
+            padding: 4px 12px;
+            font-size: 12px;
+        }
+
+        .delimiter-select {
+            padding: 6px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 13px;
+            background: white;
+            color: #0f172a;
+            cursor: pointer;
+        }
+        .delimiter-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+
+        .columns-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 4px 2px;
+        }
+        .col-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 6px;
+            transition: all 0.15s;
+            background: white;
+            border: 1px solid #e2e8f0;
+            cursor: grab;
+            user-select: none;
+        }
+        .col-item:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+        .col-item:active {
+            cursor: grabbing;
+        }
+        .col-item.dragging {
+            opacity: 0.5;
+            border-style: dashed;
+        }
+        .col-item.drag-over {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+        .col-item .drag-handle {
+            color: #94a3b8;
+            font-size: 14px;
+            cursor: grab;
+            flex-shrink: 0;
+        }
+        .col-item .drag-handle:active {
+            cursor: grabbing;
+        }
+        .col-item input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #3b82f6;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .col-item .label-input {
+            flex: 1;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            padding: 2px 6px;
+            font-size: 12px;
+            min-width: 50px;
+            background: white;
+            transition: border-color 0.2s;
+        }
+        .col-item .label-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59,130,246,0.1);
+        }
+        .col-item .col-key {
+            font-size: 10px;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+        .col-item .col-order {
+            font-size: 10px;
+            color: #64748b;
+            background: #f1f5f9;
+            padding: 0 6px;
+            border-radius: 4px;
+            min-width: 20px;
+            text-align: center;
+        }
+
+        .table-wrapper {
+            max-height: 360px;
+            overflow: auto;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            background: white;
+        }
+        .table-wrapper table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .table-wrapper th {
+            background: #f1f5f9;
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 2px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            white-space: nowrap;
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .table-wrapper td {
+            padding: 6px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #1e293b;
+            text-align: left;
+        }
+        .table-wrapper tr:hover td {
+            background: #f8fafc;
+        }
+        .empty-state {
+            text-align: center;
+            color: #94a3b8;
+            padding: 30px !important;
+            font-style: italic;
+        }
+
+        .totals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 10px;
+        }
+        .totals-item {
+            background: white;
+            border-radius: 8px;
+            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+        }
+        .totals-item .label {
+            color: #64748b;
+            font-size: 12px;
+        }
+        .totals-item .value {
+            font-weight: 700;
+            color: #0f172a;
+            font-size: 15px;
+            margin-top: 2px;
+        }
+
+        .status {
+            padding: 8px 14px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 13px;
+            display: none;
+        }
+        .status.error {
+            display: block;
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+        .status.success {
+            display: block;
+            background: #f0fdf4;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+        .status.info {
+            display: block;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+
+        .stats {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 8px 0;
+            font-size: 13px;
+            color: #475569;
+        }
+        .stats span {
+            background: #f1f5f9;
+            padding: 2px 14px;
+            border-radius: 16px;
+        }
+        .stats strong {
+            color: #0f172a;
+        }
+
+        .flex-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .sort-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 14px;
+            }
+            textarea {
+                height: 200px;
+            }
+            .columns-grid {
+                max-height: 200px;
+            }
+            .totals-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .btn {
+                padding: 6px 14px;
+                font-size: 12px;
+            }
+            .btn-group {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📊 Report to CSV / Excel Converter</h1>
+    <p class="subtitle">
+        After applying your filters and sorting, copy the JSON response from the network request and paste it below.
+        <br>
+        You can find the report data at an endpoint like this: https://app.clockify.me/report/workspaces/*/async/reports/detailed/*
+        <br>
+        Make sure to set the page size to its maximum value before exporting — you can manually add &pageSize=500 to the URL parameter to load all records at once.
+        <br>
+        Once pasted, you can select which columns to keep, reorder them by dragging, and then download your data as CSV or Excel.
+    </p>
+
+    <div class="grid-2">
+        <!-- Left: Input -->
+        <div class="panel">
+            <div class="panel-title">📥 JSON Input</div>
+            <textarea id="jsonInput" placeholder="Paste your report JSON here..."></textarea>
+
+            <div class="btn-group">
+                <button class="btn btn-primary" id="convertBtn">🔄 Apply & Preview</button>
+                <button class="btn btn-success" id="downloadCsvBtn" disabled>⬇️ CSV</button>
+                <button class="btn btn-success" id="downloadExcelBtn" disabled>📊 Excel</button>
+                <button class="btn btn-outline" id="sampleBtn">📋 Sample</button>
+                <button class="btn btn-outline" id="clearBtn">🗑️ Clear</button>
+            </div>
+
+            <div class="flex-row">
+                <label style="font-size:13px;color:#334155;">
+                    Delimiter:
+                    <select class="delimiter-select" id="delimiter">
+                        <option value=",">Comma (,)</option>
+                        <option value=";">Semicolon (;)</option>
+                        <option value="&#9;">Tab</option>
+                        <option value="|">Pipe (|)</option>
+                    </select>
+                </label>
+                <span style="font-size:12px;color:#94a3b8;">(Delimiter doesn't matter for Excel)</span>
+            </div>
+
+            <div id="statusMsg" class="status"></div>
+        </div>
+
+        <!-- Right: Columns -->
+        <div class="panel">
+            <div class="panel-title">✅ Select & Reorder Columns</div>
+            <div class="columns-grid" id="columnsContainer">
+                <p class="empty-state" style="padding:20px;">Load JSON first</p>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+                <button class="btn btn-sm btn-primary" id="selectAllBtn">✔ Select All</button>
+                <button class="btn btn-sm btn-outline" id="deselectAllBtn">✖ Deselect All</button>
+                <button class="btn btn-sm btn-outline" id="resetColumnsBtn">↺ Reset to Default</button>
+            </div>
+            <div class="sort-actions">
+                <button class="btn btn-sm btn-outline" id="sortDateBtn">📅 Date Order</button>
+                <button class="btn btn-sm btn-outline" id="sortAlphaBtn">🔤 Alphabetical</button>
+                <span style="font-size:11px;color:#94a3b8;margin-right:auto;">Drag ↕ to reorder</span>
+            </div>
+            <div class="stats">
+                <span>📋 <strong id="rowCount">0</strong> rows</span>
+                <span>📌 <strong id="colCount">0</strong> columns selected</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Totals Summary -->
+    <div style="margin-top:16px;">
+        <div class="panel" style="background:white;">
+            <div class="panel-title">📊 Totals Summary</div>
+            <div id="totalsContainer" class="totals-grid">
+                <p class="empty-state" style="grid-column:1/-1;padding:16px;">No data available</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table Preview -->
+    <div style="margin-top:16px;">
+        <div class="panel" style="background:white;padding:16px;">
+            <div class="panel-title">📋 Data Preview</div>
+            <div class="table-wrapper">
+                <table>
+                    <thead id="tableHead"></thead>
+                    <tbody id="tableBody">
+                        <tr><td class="empty-state">No data available</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// DATA MANAGER
+// ============================================================
+class DataManager {
+    constructor() {
+        this.rawData = null;
+        this.timeentries = [];
+        this.totals = [];
+        this.flatData = [];
+        this.allColumns = [];
+        this.columnStates = {};
+        this.columnLabels = {};
+        this.columnOrder = [];
+        this.selectedColumns = [];
+        this.loadSettings();
+    }
+
+    loadSettings() {
+        try {
+            const saved = localStorage.getItem('report_export_settings');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                this.columnStates = parsed.columnStates || {};
+                this.columnLabels = parsed.columnLabels || {};
+                this.columnOrder = parsed.columnOrder || [];
+            }
+        } catch (e) {}
+    }
+
+    saveSettings() {
+        try {
+            localStorage.setItem('report_export_settings', JSON.stringify({
+                columnStates: this.columnStates,
+                columnLabels: this.columnLabels,
+                columnOrder: this.columnOrder
+            }));
+        } catch (e) {}
+    }
+
+    loadData(data) {
+        this.rawData = data;
+        this.timeentries = data.timeentries || [];
+        this.totals = data.totals || [];
+
+        if (this.timeentries.length === 0) {
+            this.allColumns = [];
+            this.flatData = [];
+            return;
+        }
+
+        this.flatData = this.timeentries.map(e => this.flattenEntry(e));
+
+        const cols = new Set();
+        this.flatData.forEach(item => {
+            Object.keys(item).forEach(k => cols.add(k));
+        });
+        this.allColumns = Array.from(cols).sort();
+
+        // Default columns in desired order
+        const defaultCols = ['_id', 'description', 'userName', 'projectName', 'clientName',
+            'billable', 'type', 'currency', 'startDate', 'startTime', 'endDate', 'endTime', 'duration'
+        ];
+
+        // Set default order if not exists
+        if (this.columnOrder.length === 0) {
+            this.columnOrder = defaultCols.filter(c => this.allColumns.includes(c));
+            // Add any remaining columns
+            this.allColumns.forEach(c => {
+                if (!this.columnOrder.includes(c)) {
+                    this.columnOrder.push(c);
+                }
+            });
+        } else {
+            // Ensure all columns are in order, add missing ones at the end
+            this.allColumns.forEach(c => {
+                if (!this.columnOrder.includes(c)) {
+                    this.columnOrder.push(c);
+                }
+            });
+            // Remove columns that no longer exist
+            this.columnOrder = this.columnOrder.filter(c => this.allColumns.includes(c));
+        }
+
+        this.allColumns.forEach(col => {
+            if (this.columnStates[col] === undefined) {
+                this.columnStates[col] = defaultCols.includes(col);
+            }
+            if (this.columnLabels[col] === undefined) {
+                this.columnLabels[col] = this.getDefaultLabel(col);
+            }
+        });
+
+        if (!Object.values(this.columnStates).some(v => v) && this.allColumns.length > 0) {
+            this.columnStates[this.allColumns[0]] = true;
+        }
+
+        this.selectedColumns = this.columnOrder.filter(c => this.columnStates[c]);
+        this.saveSettings();
+    }
+
+    flattenEntry(entry) {
+        const ti = entry.timeInterval || {};
+        const startFull = ti.zonedStart || '';
+        const endFull = ti.zonedEnd || '';
+        const startDate = startFull.split('T')[0] || '';
+        const startTime = startFull.split('T')[1] || '';
+        const endDate = endFull.split('T')[0] || '';
+        const endTime = endFull.split('T')[1] || '';
+
+        return {
+            _id: entry._id || '',
+            description: entry.description || '',
+            userId: entry.userId || '',
+            userName: entry.userName || '',
+            userEmail: entry.userEmail || '',
+            projectId: entry.projectId || '',
+            projectName: entry.projectName || '',
+            projectColor: entry.projectColor || '',
+            clientId: entry.clientId || '',
+            clientName: entry.clientName || '',
+            billable: entry.billable ?? '',
+            type: entry.type || '',
+            currency: entry.currency || '',
+            isLocked: entry.isLocked ?? '',
+            start: ti.start || '',
+            end: ti.end || '',
+            duration: ti.duration ?? '',
+            timeZone: ti.timeZone || '',
+            zonedStart: ti.zonedStart || '',
+            zonedEnd: ti.zonedEnd || '',
+            startDate: startDate,
+            startTime: startTime,
+            endDate: endDate,
+            endTime: endTime,
+            offStart: ti.offStart ?? '',
+            offEnd: ti.offEnd ?? '',
+            tags: entry.tags ? entry.tags.map(t => t.name || t).join('|') : '',
+            taskId: entry.taskId || '',
+            tagIds: entry.tagIds ? JSON.stringify(entry.tagIds) : '',
+            approvalRequestId: entry.approvalRequestId || ''
+        };
+    }
+
+    getDefaultLabel(col) {
+        const labels = {
+            '_id': 'ID',
+            'description': 'Description',
+            'userId': 'User ID',
+            'userName': 'User Name',
+            'userEmail': 'Email',
+            'projectId': 'Project ID',
+            'projectName': 'Project Name',
+            'projectColor': 'Project Color',
+            'clientId': 'Client ID',
+            'clientName': 'Client Name',
+            'billable': 'Billable',
+            'type': 'Type',
+            'currency': 'Currency',
+            'isLocked': 'Locked',
+            'start': 'Start (UTC)',
+            'end': 'End (UTC)',
+            'duration': 'Duration (sec)',
+            'timeZone': 'Time Zone',
+            'zonedStart': 'Start (Local)',
+            'zonedEnd': 'End (Local)',
+            'startDate': 'Start Date',
+            'startTime': 'Start Time',
+            'endDate': 'End Date',
+            'endTime': 'End Time',
+            'offStart': 'OffSet Start',
+            'offEnd': 'OffSet End',
+            'tags': 'Tags',
+            'taskId': 'Task ID',
+            'tagIds': 'Tag IDs',
+            'approvalRequestId': 'Approval Request ID'
+        };
+        return labels[col] || col;
+    }
+
+    getSelectedData() {
+        const selected = this.columnOrder.filter(c => this.columnStates[c]);
+        return this.flatData.map(item => {
+            const obj = {};
+            selected.forEach(col => {
+                obj[col] = item[col] !== undefined ? item[col] : '';
+            });
+            return obj;
+        });
+    }
+
+    getSelectedColumns() {
+        return this.columnOrder.filter(c => this.columnStates[c]);
+    }
+
+    getTotals() { return this.totals; }
+
+    getColumnLabels() {
+        const labels = {};
+        this.allColumns.forEach(col => {
+            labels[col] = this.columnLabels[col] || this.getDefaultLabel(col);
+        });
+        return labels;
+    }
+
+    updateColumnLabel(col, label) {
+        this.columnLabels[col] = label;
+        this.saveSettings();
+    }
+
+    toggleColumn(col, state) {
+        this.columnStates[col] = state;
+        this.saveSettings();
+    }
+
+    selectAll(select) {
+        this.allColumns.forEach(col => { this.columnStates[col] = select; });
+        if (!select && this.allColumns.length > 0) {
+            this.columnStates[this.allColumns[0]] = true;
+        }
+        this.saveSettings();
+    }
+
+    resetToDefault() {
+        const defaultCols = ['_id', 'description', 'userName', 'projectName', 'clientName',
+            'billable', 'type', 'currency', 'startDate', 'startTime', 'endDate', 'endTime', 'duration'
+        ];
+        this.allColumns.forEach(col => {
+            this.columnStates[col] = defaultCols.includes(col);
+        });
+        if (!Object.values(this.columnStates).some(v => v) && this.allColumns.length > 0) {
+            this.columnStates[this.allColumns[0]] = true;
+        }
+        // Reset order to default
+        this.columnOrder = defaultCols.filter(c => this.allColumns.includes(c));
+        this.allColumns.forEach(c => {
+            if (!this.columnOrder.includes(c)) {
+                this.columnOrder.push(c);
+            }
+        });
+        this.saveSettings();
+    }
+
+    sortByDateOrder() {
+        const dateCols = ['startDate', 'startTime', 'endDate', 'endTime'];
+        const others = this.columnOrder.filter(c => !dateCols.includes(c));
+        const ordered = [...dateCols.filter(c => this.columnOrder.includes(c)), ...others];
+        this.columnOrder = ordered;
+        this.saveSettings();
+    }
+
+    sortAlphabetical() {
+        this.columnOrder = [...this.columnOrder].sort();
+        this.saveSettings();
+    }
+
+    reorderColumns(newOrder) {
+        this.columnOrder = newOrder;
+        this.saveSettings();
+    }
+
+    formatDuration(seconds) {
+        if (!seconds) return '0';
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        const s = Math.floor(seconds % 60);
+        let r = '';
+        if (h > 0) r += h + 'h ';
+        if (m > 0) r += m + 'm ';
+        r += s + 's';
+        return r;
+    }
+}
+
+// ============================================================
+// UI MANAGER
+// ============================================================
+class UIManager {
+    constructor() {
+        this.dm = new DataManager();
+        this.draggedIndex = null;
+        this.initElements();
+        this.initEvents();
+        this.loadSample();
+    }
+
+    initElements() {
+        this.el = {
+            jsonInput: document.getElementById('jsonInput'),
+            convertBtn: document.getElementById('convertBtn'),
+            downloadCsv: document.getElementById('downloadCsvBtn'),
+            downloadExcel: document.getElementById('downloadExcelBtn'),
+            sampleBtn: document.getElementById('sampleBtn'),
+            clearBtn: document.getElementById('clearBtn'),
+            delimiter: document.getElementById('delimiter'),
+            status: document.getElementById('statusMsg'),
+            columnsContainer: document.getElementById('columnsContainer'),
+            selectAll: document.getElementById('selectAllBtn'),
+            deselectAll: document.getElementById('deselectAllBtn'),
+            resetColumns: document.getElementById('resetColumnsBtn'),
+            sortDate: document.getElementById('sortDateBtn'),
+            sortAlpha: document.getElementById('sortAlphaBtn'),
+            tableHead: document.getElementById('tableHead'),
+            tableBody: document.getElementById('tableBody'),
+            totalsContainer: document.getElementById('totalsContainer'),
+            rowCount: document.getElementById('rowCount'),
+            colCount: document.getElementById('colCount'),
+        };
+    }
+
+    initEvents() {
+        this.el.convertBtn.addEventListener('click', () => this.convert());
+        this.el.downloadCsv.addEventListener('click', () => this.downloadCSV());
+        this.el.downloadExcel.addEventListener('click', () => this.downloadExcel());
+        this.el.sampleBtn.addEventListener('click', () => this.loadSample());
+        this.el.clearBtn.addEventListener('click', () => this.clearAll());
+        this.el.selectAll.addEventListener('click', () => {
+            this.dm.selectAll(true);
+            this.renderColumns();
+            this.renderTable();
+        });
+        this.el.deselectAll.addEventListener('click', () => {
+            this.dm.selectAll(false);
+            this.renderColumns();
+            this.renderTable();
+        });
+        this.el.resetColumns.addEventListener('click', () => {
+            this.dm.resetToDefault();
+            this.renderColumns();
+            this.renderTable();
+        });
+        this.el.sortDate.addEventListener('click', () => {
+            this.dm.sortByDateOrder();
+            this.renderColumns();
+            this.renderTable();
+        });
+        this.el.sortAlpha.addEventListener('click', () => {
+            this.dm.sortAlphabetical();
+            this.renderColumns();
+            this.renderTable();
+        });
+        this.el.delimiter.addEventListener('change', () => {
+            if (this.dm.flatData.length > 0) {
+                this.renderTable();
+            }
+        });
+    }
+
+    loadSample() {
+        const sample = {
+            "totals": [{
+                "totalTime": 299053,
+                "totalBillableTime": 0,
+                "entriesCount": 64,
+                "totalAmount": 0
+            }],
+            "timeentries": [{
+                "_id": "6a43e67178cb4048ece1b211",
+                "description": "DOE-1159 Search Issue",
+                "userId": "5e04898xxxxxxf477a8xxx82b",
+                "userName": "Parsa",
+                "userEmail": "sample@gmail.com",
+                "projectName": "Sample Project",
+                "projectColor": "#214981",
+                "clientName": "John Doe",
+                "clientId": "5e04898xxxxxxf477xxx82b",
+                "billable": true,
+                "type": "REGULAR",
+                "currency": "USD",
+                "isLocked": false,
+                "timeInterval": {
+                    "start": "2026-06-30T15:35:00Z",
+                    "end": "2026-06-30T15:50:21.000Z",
+                    "duration": 921,
+                    "timeZone": "Asia/Istanbul",
+                    "zonedStart": "2026-06-30T19:05:00",
+                    "zonedEnd": "2026-06-30T19:20:21",
+                    "offStart": 12600,
+                    "offEnd": 12600
+                },
+                "tags": []
+            }, {
+                "_id": "6a43e67da899624bdf209aa3",
+                "description": "DOE-1159 Search page errors",
+                "userId": "5e04898ca55a9f477a8fd81b",
+                "userName": "Parsa",
+                "userEmail": "email@email.com",
+                "projectName": "Sample Project",
+                "projectColor": "#214981",
+                "clientName": "John Doe",
+                "clientId": "5e0489cff5b815345ac8d798",
+                "billable": true,
+                "type": "REGULAR",
+                "currency": "USD",
+                "isLocked": false,
+                "timeInterval": {
+                    "start": "2026-06-30T14:05:00Z",
+                    "end": "2026-06-30T14:28:05.000Z",
+                    "duration": 1385,
+                    "timeZone": "Asia/Istanbul",
+                    "zonedStart": "2026-06-30T17:35:00",
+                    "zonedEnd": "2026-06-30T17:58:05",
+                    "offStart": 12600,
+                    "offEnd": 12600
+                },
+                "tags": []
+            }]
+        };
+        this.el.jsonInput.value = JSON.stringify(sample, null, 2);
+        this.convert();
+    }
+
+    clearAll() {
+        this.el.jsonInput.value = '';
+        this.dm.flatData = [];
+        this.dm.allColumns = [];
+        this.dm.timeentries = [];
+        this.dm.totals = [];
+        this.dm.columnStates = {};
+        this.dm.columnLabels = {};
+        this.dm.columnOrder = [];
+        this.renderAll();
+        this.el.downloadCsv.disabled = true;
+        this.el.downloadExcel.disabled = true;
+        this.showStatus('Cleared', 'info');
+    }
+
+    convert() {
+        const raw = this.el.jsonInput.value.trim();
+        if (!raw) {
+            this.showStatus('Please paste JSON data.', 'error');
+            return;
+        }
+        try {
+            const data = JSON.parse(raw);
+            if (!data.timeentries || !Array.isArray(data.timeentries)) {
+                this.showStatus('JSON must contain "timeentries" array.', 'error');
+                return;
+            }
+            this.dm.loadData(data);
+            this.renderAll();
+            this.el.downloadCsv.disabled = false;
+            this.el.downloadExcel.disabled = false;
+            this.showStatus(`✅ ${this.dm.timeentries.length} records loaded`, 'success');
+        } catch (e) {
+            this.showStatus('❌ Error parsing JSON: ' + e.message, 'error');
+        }
+    }
+
+    renderAll() {
+        this.renderTotals();
+        this.renderColumns();
+        this.renderTable();
+        this.el.rowCount.textContent = this.dm.timeentries.length;
+        const selected = this.dm.getSelectedColumns().length;
+        this.el.colCount.textContent = selected + ' / ' + this.dm.allColumns.length;
+    }
+
+    renderTotals() {
+        const container = this.el.totalsContainer;
+        const totals = this.dm.getTotals();
+        if (!totals || totals.length === 0) {
+            container.innerHTML = '<p class="empty-state" style="grid-column:1/-1;padding:16px;">No data available</p>';
+            return;
+        }
+        let html = '';
+        totals.forEach(item => {
+            html += `
+                <div class="totals-item">
+                    <div class="label">Total Time</div>
+                    <div class="value">${this.dm.formatDuration(item.totalTime)}</div>
+                    <div class="label" style="margin-top:6px;">Entries Count</div>
+                    <div class="value">${item.entriesCount}</div>
+                    <div class="label" style="margin-top:6px;">Total Billable Time</div>
+                    <div class="value">${this.dm.formatDuration(item.totalBillableTime)}</div>
+                    ${item.totalAmount !== undefined ? `
+                    <div class="label" style="margin-top:6px;">Total Amount</div>
+                    <div class="value">${item.totalAmount || 0}</div>
+                    ` : ''}
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+    }
+
+    renderColumns() {
+        const container = this.el.columnsContainer;
+        const columns = this.dm.columnOrder;
+        const states = this.dm.columnStates;
+        const labels = this.dm.getColumnLabels();
+
+        if (columns.length === 0) {
+            container.innerHTML = '<p class="empty-state" style="padding:20px;">Load JSON first</p>';
+            return;
+        }
+
+        let html = '';
+        columns.forEach((col, index) => {
+            const checked = states[col] ? 'checked' : '';
+            const label = labels[col] || col;
+            html += `
+                <div class="col-item" draggable="true" data-index="${index}" data-col="${col}">
+                    <span class="drag-handle">⠿</span>
+                    <span class="col-order">${index + 1}</span>
+                    <input type="checkbox" ${checked} data-col="${col}" class="col-checkbox">
+                    <input type="text" value="${label}" data-col="${col}" class="label-input" placeholder="Label">
+                    <span class="col-key">${col}</span>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+
+        // Drag and Drop events
+        container.querySelectorAll('.col-item').forEach(item => {
+            item.addEventListener('dragstart', (e) => this.handleDragStart(e, item));
+            item.addEventListener('dragend', (e) => this.handleDragEnd(e, item));
+            item.addEventListener('dragover', (e) => this.handleDragOver(e, item));
+            item.addEventListener('dragenter', (e) => this.handleDragEnter(e, item));
+            item.addEventListener('dragleave', (e) => this.handleDragLeave(e, item));
+            item.addEventListener('drop', (e) => this.handleDrop(e, item));
+        });
+
+        // Checkbox events
+        container.querySelectorAll('.col-checkbox').forEach(cb => {
+            cb.addEventListener('change', (e) => {
+                const col = e.target.dataset.col;
+                this.dm.toggleColumn(col, e.target.checked);
+                this.renderTable();
+                const selected = this.dm.getSelectedColumns().length;
+                this.el.colCount.textContent = selected + ' / ' + this.dm.allColumns.length;
+            });
+        });
+
+        // Label input events
+        container.querySelectorAll('.label-input').forEach(input => {
+            const update = () => {
+                const col = input.dataset.col;
+                const val = input.value.trim() || col;
+                this.dm.updateColumnLabel(col, val);
+                this.renderTable();
+            };
+            input.addEventListener('change', update);
+            input.addEventListener('blur', update);
+        });
+    }
+
+    handleDragStart(e, item) {
+        this.draggedIndex = parseInt(item.dataset.index);
+        item.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', item.dataset.index);
+    }
+
+    handleDragEnd(e, item) {
+        item.classList.remove('dragging');
+        document.querySelectorAll('.col-item').forEach(el => el.classList.remove('drag-over'));
+    }
+
+    handleDragOver(e, item) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+    }
+
+    handleDragEnter(e, item) {
+        e.preventDefault();
+        if (!item.classList.contains('dragging')) {
+            item.classList.add('drag-over');
+        }
+    }
+
+    handleDragLeave(e, item) {
+        item.classList.remove('drag-over');
+    }
+
+    handleDrop(e, item) {
+        e.preventDefault();
+        item.classList.remove('drag-over');
+
+        const targetIndex = parseInt(item.dataset.index);
+        const draggedIndex = this.draggedIndex;
+
+        if (draggedIndex === null || draggedIndex === targetIndex) {
+            return;
+        }
+
+        // Reorder the columns
+        const newOrder = [...this.dm.columnOrder];
+        const [draggedItem] = newOrder.splice(draggedIndex, 1);
+        newOrder.splice(targetIndex, 0, draggedItem);
+        
+        this.dm.reorderColumns(newOrder);
+        this.renderColumns();
+        this.renderTable();
+        
+        this.draggedIndex = null;
+    }
+
+    renderTable() {
+        const head = this.el.tableHead;
+        const body = this.el.tableBody;
+        const selectedCols = this.dm.getSelectedColumns();
+        const labels = this.dm.getColumnLabels();
+        const data = this.dm.getSelectedData();
+
+        if (selectedCols.length === 0 || data.length === 0) {
+            head.innerHTML = '';
+            body.innerHTML = '<tr><td class="empty-state">No data available</td></tr>';
+            return;
+        }
+
+        let theadHtml = '<tr>';
+        selectedCols.forEach(col => {
+            theadHtml += `<th>${labels[col] || col}</th>`;
+        });
+        theadHtml += '</tr>';
+        head.innerHTML = theadHtml;
+
+        let tbodyHtml = '';
+        const maxRows = Math.min(data.length, 100);
+        for (let i = 0; i < maxRows; i++) {
+            const item = data[i];
+            tbodyHtml += '<tr>';
+            selectedCols.forEach(col => {
+                let val = item[col] !== undefined ? item[col] : '';
+                if (typeof val === 'boolean') val = val ? '✓' : '✗';
+                if (val === null || val === undefined) val = '';
+                const display = String(val).length > 40 ? String(val).substring(0, 40) + '...' : String(val);
+                tbodyHtml += `<td title="${String(val).replace(/"/g, '&quot;')}">${display}</td>`;
+            });
+            tbodyHtml += '</tr>';
+        }
+        if (data.length > 100) {
+            tbodyHtml += `<tr><td colspan="${selectedCols.length}" class="empty-state">... and ${data.length - 100} more records</td></tr>`;
+        }
+        body.innerHTML = tbodyHtml;
+    }
+
+    showStatus(msg, type) {
+        const el = this.el.status;
+        el.textContent = msg;
+        el.className = 'status ' + type;
+        if (msg) {
+            clearTimeout(this._statusTimer);
+            this._statusTimer = setTimeout(() => {
+                el.className = 'status';
+                el.textContent = '';
+            }, 5000);
+        }
+    }
+
+    downloadCSV() {
+        const data = this.dm.getSelectedData();
+        const selectedCols = this.dm.getSelectedColumns();
+        const labels = this.dm.getColumnLabels();
+        const delimiter = this.el.delimiter.value;
+
+        if (data.length === 0 || selectedCols.length === 0) {
+            this.showStatus('❌ No data to export', 'error');
+            return;
+        }
+
+        const header = selectedCols.map(col => labels[col] || col);
+        const rows = [header.join(delimiter)];
+
+        data.forEach(item => {
+            const row = selectedCols.map(col => {
+                let val = item[col] !== undefined ? item[col] : '';
+                if (typeof val === 'boolean') val = val ? 'true' : 'false';
+                return this.escapeCsv(String(val), delimiter);
+            });
+            rows.push(row.join(delimiter));
+        });
+
+        const csv = '\uFEFF' + rows.join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `report_${new Date().toISOString().slice(0,10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        this.showStatus('✅ CSV downloaded', 'success');
+    }
+
+    downloadExcel() {
+        const data = this.dm.getSelectedData();
+        const selectedCols = this.dm.getSelectedColumns();
+        const labels = this.dm.getColumnLabels();
+
+        if (data.length === 0 || selectedCols.length === 0) {
+            this.showStatus('❌ No data to export', 'error');
+            return;
+        }
+
+        let html = `<?xml version="1.0" encoding="UTF-8"?>
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" 
+              xmlns:x="urn:schemas-microsoft-com:office:excel" 
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8">
+        <!--[if gte mso 9]>
+        <xml>
+        <x:ExcelWorkbook>
+        <x:ExcelWorksheets>
+        <x:ExcelWorksheet>
+        <x:Name>Report</x:Name>
+        <x:WorksheetOptions>
+        <x:DisplayGridlines/>
+        </x:WorksheetOptions>
+        </x:ExcelWorksheet>
+        </x:ExcelWorksheets>
+        </x:ExcelWorkbook>
+        </xml>
+        <![endif]-->
+        <style>
+            th { background: #f1f5f9; font-weight: bold; }
+            td, th { padding: 6px 12px; border: 1px solid #e2e8f0; }
+        </style>
+        </head>
+        <body><table>`;
+
+        html += '<tr>';
+        selectedCols.forEach(col => {
+            html += `<th>${labels[col] || col}</th>`;
+        });
+        html += '</tr>';
+
+        data.forEach(item => {
+            html += '<tr>';
+            selectedCols.forEach(col => {
+                let val = item[col] !== undefined ? item[col] : '';
+                if (typeof val === 'boolean') val = val ? 'true' : 'false';
+                html += `<td>${String(val)}</td>`;
+            });
+            html += '</tr>';
+        });
+
+        html += '</table></body></html>';
+
+        const blob = new Blob(['\uFEFF' + html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `report_${new Date().toISOString().slice(0,10)}.xls`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        this.showStatus('✅ Excel downloaded', 'success');
+    }
+
+    escapeCsv(value, delimiter) {
+        if (value === null || value === undefined) return '';
+        const str = String(value);
+        if (str.includes(delimiter) || str.includes('"') || str.includes('\n')) {
+            return '"' + str.replace(/"/g, '""') + '"';
+        }
+        return str;
+    }
+}
+
+// ============================================================
+// RUN
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+    const app = new UIManager();
+});
+</script>
+
+</body>
+</html>
