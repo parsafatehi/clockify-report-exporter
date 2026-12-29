@@ -26,7 +26,7 @@ A lightweight browser-based tool that lets you export your Clockify time trackin
 
 1. Go to [Clockify Reports](https://app.clockify.me/reports/detailed)
 2. Apply your desired filters (date range, projects, clients, etc.)
-3. **Important:** Set the page size to maximum — manually add `&pageSize=500` to the URL
+3. Increase the page size if needed. Even `&pageSize=500` may cover only part of a large report.
 4. Open Developer Tools (`F12` → Network tab)
 5. Find the request to: `https://app.clockify.me/report/workspaces/*/async/reports/detailed/*`
 6. Copy the JSON response
@@ -65,13 +65,22 @@ git clone https://github.com/parsafatehi/clockify-report-exporter.git
 ## Important Notes
 
 - The tool reads the JSON response from Clockify's API — you need to copy it manually from the browser's Network tab
-- Make sure to load all records by setting `&pageSize=500` or higher in the URL
+- When a single report total gives an entry count, the exporter compares it with the loaded rows. If the counts differ, check the report filters and pagination or use smaller date ranges. Select **Export only the loaded rows** to download a partial report intentionally.
+- If the count is missing, invalid, or ambiguous, the exporter shows a notice and leaves downloads available for nonempty reports. It cannot fetch missing pages or detect duplicate entries from counts alone.
 - Everything runs client-side; no data is sent to any server
 - Column settings and labels are stored in your browser's localStorage
 
 ---
 
 ## Contributing
+
+Run the offline browser tests from the repository root (Python and Playwright are only needed for testing):
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python -m unittest discover -s tests -v
+```
 
 Contributions are welcome! Feel free to:
 

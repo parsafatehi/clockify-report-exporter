@@ -32,6 +32,7 @@
             gap: 10px;
         }
         .subtitle {
+            overflow-wrap: anywhere;
             color: #64748b;
             font-size: 14px;
             margin-bottom: 24px;
@@ -44,7 +45,7 @@
         }
         @media (max-width: 900px) {
             .grid-2 {
-                grid-template-columns: 1fr;
+                grid-template-columns: minmax(0, 1fr);
             }
         }
 
@@ -101,7 +102,12 @@
             align-items: center;
             gap: 6px;
         }
-        .btn:hover {
+        .btn-success:disabled {
+            color: #475569;
+            background: #e2e8f0;
+            cursor: not-allowed;
+        }
+        .btn:enabled:hover {
             transform: translateY(-1px);
         }
         .btn:active {
@@ -330,6 +336,21 @@
             border: 1px solid #bfdbfe;
         }
 
+        #countNotice {
+            background: #fffbeb;
+            border: 1px solid #fcd34d;
+            color: #78350f;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-top: 8px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        #countNotice label {
+            font-weight: 600;
+            cursor: pointer;
+        }
+
         .stats {
             display: flex;
             gap: 16px;
@@ -395,7 +416,7 @@
         <br>
         You can find the report data at an endpoint like this: https://app.clockify.me/report/workspaces/*/async/reports/detailed/*
         <br>
-        Make sure to set the page size to its maximum value before exporting — you can manually add &pageSize=500 to the URL parameter to load all records at once.
+        Check the report count before exporting. A page size of 500 may still leave out entries from larger reports.
         <br>
         Once pasted, you can select which columns to keep, reorder them by dragging, and then download your data as CSV or Excel.
     </p>
@@ -405,6 +426,14 @@
         <div class="panel">
             <div class="panel-title">📥 JSON Input</div>
             <textarea id="jsonInput" placeholder="Paste your report JSON here..."></textarea>
+
+            <div id="countNotice" hidden>
+                <p id="countMessage" role="alert"></p>
+                <label hidden>
+                    <input id="allowPartial" type="checkbox" aria-describedby="countMessage">
+                    Export only the loaded rows
+                </label>
+            </div>
 
             <div class="btn-group">
                 <button class="btn btn-primary" id="convertBtn">🔄 Apply & Preview</button>
@@ -522,7 +551,7 @@ class DataManager {
     loadData(data) {
         this.rawData = data;
         this.timeentries = data.timeentries || [];
-        this.totals = data.totals || [];
+        this.totals = Array.isArray(data.totals) ? data.totals : [];
 
         if (this.timeentries.length === 0) {
             this.allColumns = [];
@@ -676,6 +705,16 @@ class DataManager {
 
     getTotals() { return this.totals; }
 
+    getExpectedCount() {
+        // Multiple summaries may overlap, so don't add their counts together.
+        if (this.totals.length !== 1) return null;
+        let count = this.totals[0]?.entriesCount;
+        if (typeof count === 'string' && /^\d+$/.test(count.trim())) {
+            count = Number(count);
+        }
+        return Number.isSafeInteger(count) && count >= 0 ? count : null;
+    }
+
     getColumnLabels() {
         const labels = {};
         this.allColumns.forEach(col => {
@@ -768,6 +807,9 @@ class UIManager {
     initElements() {
         this.el = {
             jsonInput: document.getElementById('jsonInput'),
+            countNotice: document.getElementById('countNotice'),
+            countMessage: document.getElementById('countMessage'),
+            allowPartial: document.getElementById('allowPartial'),
             convertBtn: document.getElementById('convertBtn'),
             downloadCsv: document.getElementById('downloadCsvBtn'),
             downloadExcel: document.getElementById('downloadExcelBtn'),
@@ -791,6 +833,7 @@ class UIManager {
 
     initEvents() {
         this.el.convertBtn.addEventListener('click', () => this.convert());
+        this.el.allowPartial.addEventListener('change', () => this.updateDownloads());
         this.el.downloadCsv.addEventListener('click', () => this.downloadCSV());
         this.el.downloadExcel.addEventListener('click', () => this.downloadExcel());
         this.el.sampleBtn.addEventListener('click', () => this.loadSample());
@@ -830,9 +873,9 @@ class UIManager {
     loadSample() {
         const sample = {
             "totals": [{
-                "totalTime": 299053,
-                "totalBillableTime": 0,
-                "entriesCount": 64,
+                "totalTime": 2306,
+                "totalBillableTime": 2306,
+                "entriesCount": 2,
                 "totalAmount": 0
             }],
             "timeentries": [{
@@ -901,8 +944,6 @@ class UIManager {
         this.dm.columnLabels = {};
         this.dm.columnOrder = [];
         this.renderAll();
-        this.el.downloadCsv.disabled = true;
-        this.el.downloadExcel.disabled = true;
         this.showStatus('Cleared', 'info');
     }
 
@@ -920,15 +961,37 @@ class UIManager {
             }
             this.dm.loadData(data);
             this.renderAll();
-            this.el.downloadCsv.disabled = false;
-            this.el.downloadExcel.disabled = false;
-            this.showStatus(`✅ ${this.dm.timeentries.length} records loaded`, 'success');
+            const count = this.dm.timeentries.length;
+            this.showStatus(`${count} records loaded`, count && this.el.countNotice.hidden ? 'success' : 'info');
         } catch (e) {
             this.showStatus('❌ Error parsing JSON: ' + e.message, 'error');
         }
     }
 
+    updateDownloads() {
+        const loaded = this.dm.timeentries.length;
+        const expected = this.dm.getExpectedCount();
+        const mismatch = expected !== null && loaded !== expected;
+        const { countNotice, countMessage, allowPartial, downloadCsv, downloadExcel } = this.el;
+        let message = '';
+        if (mismatch) {
+            message = loaded < expected
+                ? `Only ${loaded} of ${expected} entries loaded. Check pagination or narrow the date range in Clockify.`
+                : `Loaded ${loaded} entries but the report lists ${expected}. Check the source data.`;
+        } else if (loaded && expected === null) {
+            message = 'Cannot verify the entry count. Check the loaded rows against your report.';
+        }
+        countNotice.hidden = !message;
+        countMessage.textContent = message;
+        allowPartial.parentElement.hidden = !mismatch || !loaded;
+        const disabled = !loaded || (mismatch && !allowPartial.checked);
+        downloadCsv.disabled = disabled;
+        downloadExcel.disabled = disabled;
+    }
+
     renderAll() {
+        this.el.allowPartial.checked = false;
+        this.updateDownloads();
         this.renderTotals();
         this.renderColumns();
         this.renderTable();
@@ -946,12 +1009,13 @@ class UIManager {
         }
         let html = '';
         totals.forEach(item => {
+            if (!item) return;
             html += `
                 <div class="totals-item">
                     <div class="label">Total Time</div>
                     <div class="value">${this.dm.formatDuration(item.totalTime)}</div>
                     <div class="label" style="margin-top:6px;">Entries Count</div>
-                    <div class="value">${item.entriesCount}</div>
+                    <div class="value">${item.entriesCount ?? '—'}</div>
                     <div class="label" style="margin-top:6px;">Total Billable Time</div>
                     <div class="value">${this.dm.formatDuration(item.totalBillableTime)}</div>
                     ${item.totalAmount !== undefined ? `
